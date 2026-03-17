@@ -1,0 +1,190 @@
+{
+  "info": {
+    "name": "QuizPulse API",
+    "_postman_id": "quizpulse-collection-v1",
+    "description": "Full API collection for QuizPulse — VIT Code Apex 2.0\n\nBase URL: http://localhost:3000/api/v1\n\nFlow:\n1. Create a quiz\n2. Open a session (get room code)\n3. Connect via WebSocket using room code\n4. Submit answers\n5. Get results",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl",  "value": "http://localhost:3000/api/v1" },
+    { "key": "quizId",   "value": "" },
+    { "key": "roomCode", "value": "" },
+    { "key": "sessionId","value": "" }
+  ],
+  "item": [
+
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health",
+            "description": "Returns status of backend, database, and Redis."
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Quizzes",
+      "item": [
+        {
+          "name": "Create Quiz",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.collectionVariables.set('quizId', res.id);",
+                  "pm.collectionVariables.set('roomCode', res.roomCode);",
+                  "pm.test('Quiz created', () => pm.response.to.have.status(201));",
+                  "pm.test('Has room code', () => pm.expect(res.roomCode).to.have.lengthOf(6));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/quizzes",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Angular Deep Dive\",\n  \"description\": \"Test your Angular knowledge!\",\n  \"defaultTimePerQuestion\": 20,\n  \"scoringMode\": \"speed_accuracy\",\n  \"shuffleQuestions\": true,\n  \"shuffleOptions\": false,\n  \"questions\": [\n    {\n      \"type\": \"mcq\",\n      \"text\": \"Which decorator marks a class as an injectable service in Angular?\",\n      \"options\": [\"@Component\", \"@NgModule\", \"@Injectable\", \"@Directive\"],\n      \"correctOptionIndex\": 2,\n      \"timeLimit\": 20,\n      \"explanation\": \"@Injectable() marks a class as available to the Angular dependency injection system.\"\n    },\n    {\n      \"type\": \"true_false\",\n      \"text\": \"Angular uses a real DOM for rendering.\",\n      \"options\": [\"True\", \"False\"],\n      \"correctOptionIndex\": 1,\n      \"timeLimit\": 10,\n      \"explanation\": \"Angular uses a virtual DOM concept but actually patches the real DOM efficiently.\"\n    },\n    {\n      \"type\": \"mcq\",\n      \"text\": \"Which RxJS operator transforms each emitted value using a projection function?\",\n      \"options\": [\"filter\", \"tap\", \"map\", \"reduce\"],\n      \"correctOptionIndex\": 2,\n      \"timeLimit\": 20\n    }\n  ]\n}"
+            },
+            "description": "Creates a new quiz with questions. The response includes a 6-character room code."
+          }
+        },
+
+        {
+          "name": "Get All Quizzes",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/quizzes",
+              "query": [{ "key": "hostUserId", "value": "demo-host-id", "disabled": true }]
+            },
+            "description": "Returns all quizzes. Optionally filter by hostUserId."
+          }
+        },
+
+        {
+          "name": "Get Quiz by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/quizzes/{{quizId}}",
+            "description": "Returns a single quiz with all its questions."
+          }
+        },
+
+        {
+          "name": "Get Quiz by Room Code",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/quizzes/room/{{roomCode}}",
+            "description": "Looks up a quiz by its 6-character room code."
+          }
+        },
+
+        {
+          "name": "Update Quiz",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/quizzes/{{quizId}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Angular Deep Dive — Updated\",\n  \"defaultTimePerQuestion\": 25\n}"
+            }
+          }
+        },
+
+        {
+          "name": "Delete Quiz",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/quizzes/{{quizId}}",
+            "description": "Deletes a quiz and all its questions."
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "Sessions",
+      "item": [
+        {
+          "name": "Open Session (Create Room)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.collectionVariables.set('sessionId', res.sessionId);",
+                  "pm.collectionVariables.set('roomCode', res.roomCode);",
+                  "pm.test('Session opened', () => pm.response.to.have.status(201));",
+                  "console.log('Share this room code with players:', res.roomCode);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/quizzes/{{quizId}}/open",
+            "description": "Opens a live session for the quiz. Players can now join using the returned room code.\n\nThis creates a Redis session and marks the quiz as ACTIVE."
+          }
+        },
+
+        {
+          "name": "Get Session Results",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/quizzes/sessions/{{sessionId}}/results",
+            "description": "Returns the final results of a completed quiz session, including all player scores."
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "WebSocket Events Reference",
+      "item": [
+        {
+          "name": "WS: join_quiz",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}",
+            "description": "WebSocket event (NOT HTTP). Connect to ws://localhost:3000/quiz\n\nEmit:\n{\n  \"event\": \"join_quiz\",\n  \"data\": {\n    \"roomCode\": \"APEX42\",\n    \"playerName\": \"Alice\",\n    \"userId\": null\n  }\n}\n\nReceive: quiz_joined event with playerId, quizId, sessionStatus"
+          }
+        },
+        {
+          "name": "WS: submit_answer",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}",
+            "description": "WebSocket event (NOT HTTP).\n\nEmit:\n{\n  \"event\": \"submit_answer\",\n  \"data\": {\n    \"quizId\": \"<quizId>\",\n    \"questionId\": \"<questionId>\",\n    \"playerId\": \"<playerId>\",\n    \"optionIndex\": 2,\n    \"timeElapsedMs\": 7500\n  }\n}\n\nReceive: answer_result with { correct, score, newTotalScore, streak }"
+          }
+        },
+        {
+          "name": "WS: host_start_quiz",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}",
+            "description": "WebSocket event (NOT HTTP) — Host only.\n\nEmit:\n{\n  \"event\": \"host_start_quiz\",\n  \"data\": { \"quizId\": \"<quizId>\" }\n}\n\nAll connected players receive: question_started"
+          }
+        },
+        {
+          "name": "WS: host_next_question",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}",
+            "description": "WebSocket event (NOT HTTP) — Host only.\n\nEmit:\n{\n  \"event\": \"host_next_question\",\n  \"data\": { \"quizId\": \"<quizId>\" }\n}\n\nAll players receive: question_started with next question"
+          }
+        }
+      ]
+    }
+  ]
+}

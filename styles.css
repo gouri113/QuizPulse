@@ -1,0 +1,52 @@
+/* QuizPulse Global Styles */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #0a0a1a;
+  font-family: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #ffffff;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Nebular dark theme overrides to match QuizPulse palette */
+:root {
+  --qp-purple:  #7c3aed;
+  --qp-purple2: #5b21b6;
+  --qp-violet:  #a78bfa;
+  --qp-amber:   #f59e0b;
+  --qp-green:   #10b981;
+  --qp-teal:    #14b8a6;
+  --qp-red:     #ef4444;
+  --qp-card:    #1e1b4b;
+  --qp-card2:   #12122a;
+  --qp-border:  #2d2a6e;
+  --qp-gray:    #94a3b8;
+  --qp-light:   #e2e8ff;
+  --qp-bg:      #0a0a1a;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #12122a; }
+::-webkit-scrollbar-thumb { background: #2d2a6e; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #7c3aed; }
+
+/* Remove default nb-input dark background override */
+nb-layout .layout {
+  background: transparent !important;
+}
+
+/* Smooth transitions on all interactive elements */
+button, input, select, textarea {
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+
+/* Focus ring */
+:focus-visible {
+  outline: 2px solid var(--qp-purple);
+  outline-offset: 2px;
+}
